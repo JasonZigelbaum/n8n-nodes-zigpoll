@@ -9,7 +9,7 @@ import {
   ICredentialTestFunctions,
   ICredentialsDecrypted,
   INodeCredentialTestResult,
-  NodeConnectionType
+  NodeConnectionTypes
 } from 'n8n-workflow';
 
 export class ZigpollTrigger implements INodeType {
@@ -24,7 +24,7 @@ export class ZigpollTrigger implements INodeType {
       name: 'Zigpoll',
     },
     inputs: [],
-    outputs: [NodeConnectionType.Main],
+    outputs: [NodeConnectionTypes.Main],
     credentials: [
       {
         name: 'zigpollApi',
