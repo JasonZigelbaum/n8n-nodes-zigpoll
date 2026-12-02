@@ -4,9 +4,6 @@ import {
   IWebhookFunctions,
   IHookFunctions,
   IWebhookResponseData,
-  ICredentialTestFunctions,
-  ICredentialsDecrypted,
-  INodeCredentialTestResult,
   NodeConnectionTypes
 } from 'n8n-workflow';
 
@@ -19,6 +16,7 @@ export class ZigpollTrigger implements INodeType {
     name: 'zigpollTrigger',
     group: ['trigger'],
     version: 1,
+    subtitle: '={{$parameter["completedOnly"] ? "Completed surveys" : "Every response"}}',
     description: 'Starts the workflow when a respondent submits answers to a Zigpoll survey',
     defaults: {
       name: 'Zigpoll',
@@ -29,7 +27,6 @@ export class ZigpollTrigger implements INodeType {
       {
         name: 'zigpollApi',
         required: true,
-        testedBy: 'testZigpollTokenAuth',
       },
     ],
     webhooks: [
@@ -66,40 +63,6 @@ export class ZigpollTrigger implements INodeType {
     loadOptions: {
       getSurveys,
     },
-    credentialTest: {
-      async testZigpollTokenAuth(
-        this: ICredentialTestFunctions,
-        credential: ICredentialsDecrypted,
-      ): Promise<INodeCredentialTestResult> {
-        const credentials = credential.data;
-        const options = {
-          headers: {
-            Authorization: `Bearer ${credentials!.apiKey}`,
-          },
-          uri: 'https://v1.zigpoll.com/me',
-          json: true,
-        };
-        try {
-          const response = await this.helpers.request(options);
-          if (!response._id) {
-            return {
-              status: 'Error',
-              message: 'Token is not valid.',
-            };
-          }
-        } catch (err) {
-          return {
-            status: 'Error',
-            message: `Token is not valid; ${err.message}`,
-          };
-        }
-
-        return {
-          status: 'OK',
-          message: 'Authentication successful!',
-        };
-      },
-    },
   };
 
   webhookMethods = {
@@ -109,7 +72,7 @@ export class ZigpollTrigger implements INodeType {
         return false;
       },
       async create(this: IHookFunctions): Promise<boolean> {
-        let targetUrl = this.getNodeWebhookUrl('default');
+        const targetUrl = this.getNodeWebhookUrl('default');
         const pollId = this.getNodeParameter('surveyId') as string;
 
         const response = await this.helpers.httpRequestWithAuthentication.call(this, 'zigpollApi', {

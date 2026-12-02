@@ -115,8 +115,10 @@ export class ZigpollPollingTrigger implements INodeType {
 			const path = isPattern ? '/poll/patterns' : '/emails';
 			const shape = isPattern ? shapePattern : shapeCapturedEmail;
 			dateKey = isPattern ? 'firstSeenAt' : 'capturedAt';
-			const collect = (data: any) =>
-				((data && data.data) || []).filter((row: IDataObject) => row && row._id).map(shape);
+			const collect = (data: IDataObject) =>
+				((data && (data.data as IDataObject[])) || [])
+					.filter((row: IDataObject) => row && row._id)
+					.map(shape);
 			/* Patterns come newest first, 200 at most; emails are paged by the
 			   API, so 1000 covers a busy stretch between two checks. */
 			const qs: IDataObject = isPattern ? { limit: 200, sort: 'newest' } : { limit: 1000 };

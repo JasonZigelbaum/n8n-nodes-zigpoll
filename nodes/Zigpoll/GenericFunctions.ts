@@ -76,6 +76,7 @@ export async function zigpollApiRequest(
 	body?: IDataObject,
 	qs?: IDataObject,
 	notFound?: string,
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the API's responses differ by endpoint; callers shape them
 ): Promise<any> {
 	const { status, data } = await rawRequest.call(this, method, path, body, qs);
 	const message = errorTextOf(data);
@@ -132,7 +133,7 @@ export async function zigpollApiRequestAllAccounts(
 	this: Context,
 	path: string,
 	qs: IDataObject,
-	collect: (data: any) => IDataObject[],
+	collect: (data: IDataObject) => IDataObject[],
 ): Promise<IDataObject[]> {
 	const accounts = await zigpollApiRequest.call(this, 'GET', '/accounts');
 	const accountIds = (Array.isArray(accounts) ? accounts : [])
@@ -167,7 +168,7 @@ export async function zigpollApiRequestAllAccounts(
 			};
 			continue;
 		}
-		collect(data).forEach((item) => results.push(item));
+		collect((data || {}) as IDataObject).forEach((item) => results.push(item));
 	}
 
 	if (!results.length) {

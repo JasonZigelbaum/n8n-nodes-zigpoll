@@ -1,5 +1,6 @@
 import {
   IAuthenticateGeneric,
+  Icon,
   ICredentialTestRequest,
   ICredentialType,
   INodeProperties,
@@ -10,7 +11,12 @@ export class ZigpollApi implements ICredentialType {
 
   displayName = 'Zigpoll API';
 
-  documentationUrl = 'https://www.zigpoll.com/blog/n8n-integration';
+  icon: Icon = {
+    light: 'file:../nodes/Zigpoll/zigpoll.svg',
+    dark: 'file:../nodes/Zigpoll/zigpoll.dark.svg',
+  };
+
+  documentationUrl = 'https://docs.zigpoll.com/integrations/n8n';
 
   properties: INodeProperties[] = [
     {

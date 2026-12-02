@@ -71,7 +71,7 @@ export function toMillis(value: unknown, timeZone?: string): number | undefined 
 		/* Twice, so a time just after a daylight-saving change lands right. */
 		const first = asUtc - zoneOffset(asUtc, timeZone);
 		return asUtc - zoneOffset(first, timeZone);
-	} catch (error) {
+	} catch {
 		return Date.parse(text);
 	}
 }

@@ -5,8 +5,9 @@ import type {
 	INodeProperties,
 	INodeType,
 	INodeTypeDescription,
+	JsonObject,
 } from 'n8n-workflow';
-import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import {
 	getQuestions,
@@ -673,8 +674,8 @@ export class Zigpoll implements INodeType {
 					const path = resource === 'pattern' ? '/poll/patterns' : '/emails';
 					const shape = resource === 'pattern' ? shapePattern : shapeCapturedEmail;
 					const dateKey = resource === 'pattern' ? 'firstSeenAt' : 'capturedAt';
-					const collect = (data: any) =>
-						((data && data.data) || [])
+					const collect = (data: IDataObject) =>
+						((data && (data.data as IDataObject[])) || [])
 							.filter((row: IDataObject) => row && row._id)
 							.map(shape);
 					const qs: IDataObject =
@@ -741,7 +742,8 @@ export class Zigpoll implements INodeType {
 						});
 					}
 					const criteria: IDataObject = { [searchBy]: searchValue };
-					const collect = (data: any) => ((data && data.matches) || []).map(shapeRespondent);
+					const collect = (data: IDataObject) =>
+						((data && (data.matches as IDataObject[])) || []).map(shapeRespondent);
 					results = surveyId
 						? collect(
 								await zigpollApiRequest.call(this, 'GET', '/participant/find', undefined, {
@@ -826,7 +828,14 @@ export class Zigpoll implements INodeType {
 					returnData.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeApiError) {
+					throw new NodeApiError(this.getNode(), error as unknown as JsonObject, {
+						message: error.message,
+						httpCode: error.httpCode ?? undefined,
+						itemIndex: i,
+					});
+				}
+				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 
