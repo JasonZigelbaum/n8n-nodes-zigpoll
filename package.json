@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-zigpoll",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "description": "Post-purchase, on-site, email and SMS surveys for attribution, exit intent, CRO, NPS, & more",
   "keywords": [
     "n8n-community-node-package"
@@ -26,7 +26,8 @@
     "format": "prettier nodes credentials --write",
     "lint": "eslint nodes credentials package.json",
     "lintfix": "eslint nodes credentials package.json --fix",
-    "prepublishOnly": "npm run build && npm run lint -c .eslintrc.prepublish.js nodes credentials package.json"
+    "prepublishOnly": "npm run build && npm run lint -c .eslintrc.prepublish.js nodes credentials package.json",
+    "test": "npm run build && node --test test/shape.test.js test/node.test.js"
   },
   "files": [
     "dist"
@@ -37,7 +38,9 @@
       "dist/credentials/ZigpollApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/Zigpoll/ZigpollTrigger.node.js"
+      "dist/nodes/Zigpoll/Zigpoll.node.js",
+      "dist/nodes/Zigpoll/ZigpollTrigger.node.js",
+      "dist/nodes/Zigpoll/ZigpollPollingTrigger.node.js"
     ]
   },
   "devDependencies": {

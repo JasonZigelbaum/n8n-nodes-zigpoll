@@ -1,0 +1,29 @@
+{
+  "node": "n8n-nodes-base.zigpoll",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": [
+    "Miscellaneous",
+    "Surveys & Forms"
+  ],
+  "resources": {
+    "credentialDocumentation": [
+      {
+        "url": "https://docs.zigpoll.com/api-key"
+      }
+    ],
+    "primaryDocumentation": [
+      {
+        "url": "https://docs.zigpoll.com/integrations/n8n"
+      }
+    ]
+  },
+  "alias": [
+    "Form",
+    "Survey",
+    "Poll",
+    "NPS",
+    "Feedback",
+    "Attribution"
+  ]
+}

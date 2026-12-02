@@ -2,8 +2,6 @@ import {
   INodeType,
   INodeTypeDescription,
   IWebhookFunctions,
-  INodePropertyOptions,
-  ILoadOptionsFunctions,
   IHookFunctions,
   IWebhookResponseData,
   ICredentialTestFunctions,
@@ -12,6 +10,8 @@ import {
   NodeConnectionTypes
 } from 'n8n-workflow';
 
+import { getSurveys } from './GenericFunctions';
+
 export class ZigpollTrigger implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'Zigpoll Trigger',
@@ -19,7 +19,7 @@ export class ZigpollTrigger implements INodeType {
     name: 'zigpollTrigger',
     group: ['trigger'],
     version: 1,
-    description: 'Triggers when a specific Zigpoll survey is completed',
+    description: 'Starts the workflow when a respondent submits answers to a Zigpoll survey',
     defaults: {
       name: 'Zigpoll',
     },
@@ -52,27 +52,19 @@ export class ZigpollTrigger implements INodeType {
           loadOptionsMethod: 'getSurveys',
         },
       },
+      {
+        displayName: 'Completed Surveys Only',
+        name: 'completedOnly',
+        type: 'boolean',
+        default: false,
+        description: 'Whether to trigger once, when the respondent finishes the survey, with all of their answers. When off, a survey with several questions can trigger more than once as answers come in.',
+      },
     ]
   };
 
   methods = {
     loadOptions: {
-      async getSurveys(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-        const credentials = await this.getCredentials('zigpollApi');
-        const response = await this.helpers.request({
-          method: 'GET',
-          url: 'https://v1.zigpoll.com/polls',
-          headers: {
-            Authorization: `Bearer ${credentials.apiKey}`,
-          },
-          json: true
-        });
-
-        return response.map((poll: any) => ({
-          name: poll.title || poll._id,
-          value: poll._id,
-        }));
-      },
+      getSurveys,
     },
     credentialTest: {
       async testZigpollTokenAuth(
@@ -125,7 +117,8 @@ export class ZigpollTrigger implements INodeType {
           url: 'https://v1.zigpoll.com/n8n/hooks',
           body: {
             targetUrl,
-            pollId
+            pollId,
+            completedOnly: this.getNodeParameter('completedOnly', false) as boolean,
           },
           json: true,
         });
