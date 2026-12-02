@@ -18,6 +18,7 @@ function context(params, replies, { mode = 'trigger', staticData = {}, continueO
     getCurrentNodeParameter: (name) => get(name),
     getNode: () => ({ name: 'Zigpoll', type: 'zigpoll', typeVersion: 1, position: [0, 0], parameters: {} }),
     getMode: () => mode,
+    getTimezone: () => 'America/New_York',
     getWorkflowStaticData: () => staticData,
     getNodeWebhookUrl: () => 'https://n8n.example.com/webhook/x',
     continueOnFail: () => continueOnFail,
@@ -63,6 +64,9 @@ test('answers: date filters go out as milliseconds and rows come back flattened'
   );
   assert.strictEqual(calls[0].url, 'https://v1.zigpoll.com/responses');
   assert.deepStrictEqual(calls[0].qs, { pollId: 'p1', limit: 25, createdAfter: 1767225600000, order: 'oldest' });
+  /* A date with no zone is read in the workflow's zone (New York here, UTC-5). */
+  const local = await run({ resource: 'answer', operation: 'getAll', surveyId: 'p1', limit: 5, startDate: '2026-01-01T00:00:00' }, [{ body: { data: [] } }]);
+  assert.strictEqual(local.calls[0].qs.createdAfter, 1767225600000 + 5 * 3600 * 1000);
   assert.strictEqual(calls[0].credential, 'zigpollApi');
   assert.strictEqual(items[0].answer, 'Too expensive');
 });
@@ -128,6 +132,7 @@ test('NPS, results, counts and patterns call the right endpoints', async () => {
   const counts = await run({ resource: 'responseCount', operation: 'get', surveyId: 'p1', groupBy: 'week' }, [{ body: { total: 3, periods: [{ period: '2026-W01', count: 3 }] } }]);
   assert.deepStrictEqual(counts.calls[0].qs, { pollId: 'p1', groupBy: 'week' });
   const patterns = await run({ resource: 'pattern', operation: 'getAll', surveyId: 'p1', limit: 1 }, [{ body: { data: [{ _id: 'a', headline: 'Old', firstSeenAt: '2026-01-01T00:00:00.000Z' }, { _id: 'b', headline: 'New', firstSeenAt: '2026-02-01T00:00:00.000Z' }] } }]);
+  assert.deepStrictEqual(patterns.calls[0].qs, { limit: 1, sort: 'newest', pollId: 'p1' });
   assert.deepStrictEqual(patterns.items.map((p) => p.headline), ['New']);
 });
 
@@ -169,4 +174,20 @@ test('response trigger subscribes with the completed-only choice and passes resp
   assert.strictEqual(out.workflowData[0][0].json.nps, '9');
   hook.getBodyData = () => ({ pollId: 'other' });
   assert.deepStrictEqual((await node.webhook.call(hook)).workflowData, []);
+});
+
+test('polling trigger: an age limit remembers old items without sending them', async () => {
+  const staticData = {};
+  const node = new ZigpollPollingTrigger();
+  const params = { event: 'newCapturedEmail', surveyId: 'p1', maxAgeHours: 6 };
+  const recent = new Date(Date.now() - 3600 * 1000).toISOString();
+  const page = (rows) => ({ body: { data: rows.map(([id, at]) => ({ _id: id, email: `${id}@example.com`, pollId: 'p1', createdAt: at })) } });
+
+  assert.strictEqual(await node.poll.call(context(params, [page([['e1', '2026-01-01T00:00:00.000Z']])], { staticData })), null);
+  const ctx = context(params, [page([['e3', recent], ['e2', '2026-01-02T00:00:00.000Z'], ['e1', '2026-01-01T00:00:00.000Z']])], { staticData });
+  const out = await node.poll.call(ctx);
+  assert.deepStrictEqual(out[0].map((i) => i.json.id), ['e3']);
+  assert.deepStrictEqual(ctx.calls[0].qs, { limit: 1000, pollId: 'p1' });
+  /* e2 was too old to send, and is not sent later either. */
+  assert.strictEqual(await node.poll.call(context(params, [page([['e3', recent], ['e2', '2026-01-02T00:00:00.000Z']])], { staticData })), null);
 });

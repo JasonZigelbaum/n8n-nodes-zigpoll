@@ -113,3 +113,24 @@ test('polling: the first check remembers and emits nothing; later checks emit on
   assert.deepStrictEqual(shape.newSince([{ id: 'c' }], second.seen).fresh, []);
   assert.deepStrictEqual(shape.newSince([], []).fresh, []);
 });
+
+test('a date with no zone is read in the workflow time zone, across daylight saving', () => {
+  /* New York is UTC-5 in winter and UTC-4 in summer. */
+  assert.strictEqual(shape.toMillis('2026-01-01T00:00:00', 'America/New_York'), Date.parse('2026-01-01T05:00:00Z'));
+  assert.strictEqual(shape.toMillis('2026-07-01T00:00:00', 'America/New_York'), Date.parse('2026-07-01T04:00:00Z'));
+  assert.strictEqual(shape.toMillis('2026-03-08T03:30:00', 'America/New_York'), Date.parse('2026-03-08T07:30:00Z'));
+  assert.strictEqual(shape.toMillis('2026-01-01', 'Asia/Tokyo'), Date.parse('2025-12-31T15:00:00Z'));
+  /* A zone already on the value wins; so does a plain timestamp. */
+  assert.strictEqual(shape.toMillis('2026-01-01T00:00:00Z', 'America/New_York'), 1767225600000);
+  assert.strictEqual(shape.toMillis('2026-01-01T00:00:00+02:00', 'America/New_York'), Date.parse('2025-12-31T22:00:00Z'));
+  assert.strictEqual(shape.toMillis('1767225600000', 'America/New_York'), 1767225600000);
+  assert.ok(Number.isNaN(shape.toMillis('nope', 'America/New_York')));
+  assert.strictEqual(shape.toMillis('2026-01-01T00:00:00', 'Not/AZone'), Date.parse('2026-01-01T00:00:00'));
+});
+
+test('withinHours keeps recent items and those with no date', () => {
+  const now = Date.parse('2026-01-02T00:00:00Z');
+  const items = [{ id: 'new', at: '2026-01-01T23:00:00Z' }, { id: 'old', at: '2025-12-30T00:00:00Z' }, { id: 'undated' }];
+  assert.deepStrictEqual(shape.withinHours(items, 'at', 6, now).map((i) => i.id), ['new', 'undated']);
+  assert.strictEqual(shape.withinHours(items, 'at', 0, now).length, 3);
+});

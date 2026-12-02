@@ -143,11 +143,15 @@ export async function zigpollApiRequestAllAccounts(
 	let refused = 0;
 	let firstError: { status: number; message: string; data: unknown } | null = null;
 
-	for (const accountId of accountIds) {
-		const { status, data } = await rawRequest.call(this, 'GET', path, undefined, {
-			...qs,
-			accountId,
-		});
+	/* All accounts at once: one after another, ten accounts took ten times
+	   as long as one. Results are gathered in account order. */
+	const replies = await Promise.all(
+		accountIds.map((accountId) =>
+			rawRequest.call(this, 'GET', path, undefined, { ...qs, accountId }),
+		),
+	);
+
+	for (const { status, data } of replies) {
 		if (status === 429) {
 			fail.call(this, status, 'Zigpoll rate limit reached. Try again in a minute.', data);
 		}

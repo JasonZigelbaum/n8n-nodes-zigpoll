@@ -16,12 +16,64 @@ export function toIso(value: unknown): string | undefined {
 	return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
+/* How far `timeZone` is ahead of UTC at the instant `t`, in milliseconds. */
+function zoneOffset(t: number, timeZone: string): number {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+	}).formatToParts(new Date(t));
+	const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+	const wall = Date.UTC(
+		get('year'),
+		get('month') - 1,
+		get('day'),
+		get('hour'),
+		get('minute'),
+		get('second'),
+	);
+	return wall - (t - (t % 1000));
+}
+
 /* The API filters on millisecond timestamps; n8n hands dates over as ISO
    strings. Returns undefined for an empty value and NaN for one that is not
-   a date, so the caller can report it. */
-export function toMillis(value: unknown): number | undefined {
+   a date, so the caller can report it.
+
+   A date with no zone on it ("2026-01-01T00:00:00", which is what n8n's date
+   picker produces) is read in `timeZone`, the workflow's own, when one is
+   given. Without that it would be read in whatever zone the n8n server
+   runs in, and a date range would be off by the difference. */
+export function toMillis(value: unknown, timeZone?: string): number | undefined {
 	if (value === undefined || value === null || value === '') return undefined;
-	return /^\d+$/.test(String(value)) ? Number(value) : Date.parse(String(value));
+	const text = String(value).trim();
+	if (/^\d+$/.test(text)) return Number(text);
+	if (!timeZone || /(Z|[+-]\d{2}:?\d{2})$/i.test(text)) return Date.parse(text);
+
+	const m = text.match(
+		/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/,
+	);
+	if (!m) return Date.parse(text);
+
+	const asUtc = Date.UTC(
+		Number(m[1]),
+		Number(m[2]) - 1,
+		Number(m[3]),
+		Number(m[4] || 0),
+		Number(m[5] || 0),
+		Number(m[6] || 0),
+	);
+	try {
+		/* Twice, so a time just after a daylight-saving change lands right. */
+		const first = asUtc - zoneOffset(asUtc, timeZone);
+		return asUtc - zoneOffset(first, timeZone);
+	} catch (error) {
+		return Date.parse(text);
+	}
 }
 
 /* Accepts one value, a list, or comma-separated text; returns trimmed,
@@ -463,6 +515,24 @@ export function shapeCapturedEmail(row: IDataObject): IDataObject {
 				: undefined,
 		capturedAt: toIso(row.createdAt),
 	};
+}
+
+/* Drops items older than `hours` at `now`, going by `dateKey`. Used by the
+   polling trigger so that switching a workflow back on after a long pause
+   does not send everything that arrived in between. An item with no
+   readable date is kept. Zero or less means no limit. */
+export function withinHours(
+	items: IDataObject[],
+	dateKey: string,
+	hours: number,
+	now: number,
+): IDataObject[] {
+	if (!hours || hours <= 0) return items;
+	const cutoff = now - hours * 60 * 60 * 1000;
+	return items.filter((item) => {
+		const at = Date.parse(String(item[dateKey] || ''));
+		return Number.isNaN(at) || at >= cutoff;
+	});
 }
 
 /* For a polling trigger: which of `items` (newest first) have not been seen,

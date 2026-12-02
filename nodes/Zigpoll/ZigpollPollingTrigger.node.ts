@@ -8,7 +8,14 @@ import type {
 import { NodeConnectionTypes } from 'n8n-workflow';
 
 import { getSurveys, zigpollApiRequest, zigpollApiRequestAllAccounts } from './GenericFunctions';
-import { newSince, shapeCapturedEmail, shapePattern, shapeSurvey, sortSurveys } from './shape';
+import {
+	newSince,
+	shapeCapturedEmail,
+	shapePattern,
+	shapeSurvey,
+	sortSurveys,
+	withinHours,
+} from './shape';
 
 /* Events that Zigpoll does not push, so the node checks for them on the
    schedule the workflow sets. New survey responses are pushed: use the
@@ -75,6 +82,15 @@ export class ZigpollPollingTrigger implements INodeType {
 					},
 				},
 			},
+			{
+				displayName: 'Ignore Items Older Than (Hours)',
+				name: 'maxAgeHours',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description:
+					'Skip items older than this many hours when the workflow checks. Use it so that switching the workflow back on after a pause does not send everything that arrived in between. Set to 0 for no limit.',
+			},
 		],
 	};
 
@@ -88,6 +104,7 @@ export class ZigpollPollingTrigger implements INodeType {
 		const event = this.getNodeParameter('event') as string;
 		const staticData = this.getWorkflowStaticData('node');
 		let items: IDataObject[] = [];
+		let dateKey = 'createdAt';
 
 		if (event === 'newSurvey') {
 			const polls = await zigpollApiRequest.call(this, 'GET', '/polls');
@@ -97,10 +114,12 @@ export class ZigpollPollingTrigger implements INodeType {
 			const isPattern = event === 'newPattern';
 			const path = isPattern ? '/poll/patterns' : '/emails';
 			const shape = isPattern ? shapePattern : shapeCapturedEmail;
-			const dateKey = isPattern ? 'firstSeenAt' : 'capturedAt';
+			dateKey = isPattern ? 'firstSeenAt' : 'capturedAt';
 			const collect = (data: any) =>
 				((data && data.data) || []).filter((row: IDataObject) => row && row._id).map(shape);
-			const qs: IDataObject = { limit: 200 };
+			/* Patterns come newest first, 200 at most; emails are paged by the
+			   API, so 1000 covers a busy stretch between two checks. */
+			const qs: IDataObject = isPattern ? { limit: 200, sort: 'newest' } : { limit: 1000 };
 			const rows: IDataObject[] = surveyId
 				? collect(
 						await zigpollApiRequest.call(this, 'GET', path, undefined, { ...qs, pollId: surveyId }),
@@ -120,6 +139,14 @@ export class ZigpollPollingTrigger implements INodeType {
 		const { fresh, seen } = newSince(items, staticData[key] as string[] | undefined);
 		staticData[key] = seen;
 
-		return fresh.length ? [this.helpers.returnJsonArray(fresh)] : null;
+		/* Everything is remembered; only what is recent enough is sent. */
+		const recent = withinHours(
+			fresh,
+			dateKey,
+			this.getNodeParameter('maxAgeHours', 0) as number,
+			Date.now(),
+		);
+
+		return recent.length ? [this.helpers.returnJsonArray(recent)] : null;
 	}
 }

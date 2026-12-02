@@ -404,6 +404,14 @@ export class Zigpoll implements INodeType {
 			// ----------------------------------------------------------------
 			// invitation: sendEmail, sendSms
 			// ----------------------------------------------------------------
+			{
+				displayName:
+					'If an AI Agent uses this operation as a tool, set Recipients yourself rather than letting the model fill it in. Survey answers are written by the public, and a model that reads them should not decide who gets a message.',
+				name: 'agentNotice',
+				type: 'notice',
+				default: '',
+				displayOptions: show(['invitation'], ['sendEmail', 'sendSms']),
+			},
 			surveyField(
 				['invitation'],
 				['sendEmail', 'sendSms'],
@@ -620,7 +628,7 @@ export class Zigpoll implements INodeType {
 				['endDate', 'createdBefore', 'End Date'],
 			];
 			for (const [param, key, label] of pairs) {
-				const millis = toMillis(this.getNodeParameter(param, i, ''));
+				const millis = toMillis(this.getNodeParameter(param, i, ''), this.getTimezone());
 				if (millis === undefined) continue;
 				if (Number.isNaN(millis)) {
 					throw new NodeOperationError(
@@ -669,7 +677,10 @@ export class Zigpoll implements INodeType {
 						((data && data.data) || [])
 							.filter((row: IDataObject) => row && row._id)
 							.map(shape);
-					const qs: IDataObject = { limit: Math.min(Math.max(limit, 1), 200) };
+					const qs: IDataObject =
+						resource === 'pattern'
+							? { limit: Math.min(Math.max(limit, 1), 200), sort: 'newest' }
+							: { limit: Math.min(Math.max(limit, 1), 5000) };
 					const rows = surveyId
 						? collect(
 								await zigpollApiRequest.call(this, 'GET', path, undefined, {
