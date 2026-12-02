@@ -82,6 +82,9 @@ test('a send the API refuses with a 200 fails the node', async () => {
 test('plan, key and not-found errors read clearly', async () => {
   await assert.rejects(run({ resource: 'survey', operation: 'getAll' }, [{ status: 403, body: { error: 'Please upgrade to the Premium plan or higher to use the API.' } }]), /Premium plan or higher/);
   await assert.rejects(run({ resource: 'survey', operation: 'getAll' }, [{ status: 401, body: 'Unauthorized' }]), /did not accept the API key/);
+  /* What the API really sends for a key it does not recognise. */
+  await assert.rejects(run({ resource: 'survey', operation: 'getAll' }, [{ status: 422, body: 'Unprocessable Entity' }]), /Check that the API key/);
+  await assert.rejects(run({ resource: 'invitation', operation: 'sendSms', surveyId: 'p1', recipients: 'abc' }, [{ status: 422, body: { error: 'recipients must not be empty or contain valid phone numbers.' } }]), /valid phone numbers/);
   await assert.rejects(run({ resource: 'attributionReport', operation: 'get', surveyId: 'p1', questionId: 'nope' }, [{ status: 404, body: 'Not Found' }]), /could not find that question/);
   await assert.rejects(run({ resource: 'survey', operation: 'setVisibility', surveyId: 'p1', state: 'live' }, [{ status: 403, body: { error: 'Your role does not permit this action. Ask the account owner for admin access.' } }]), /role does not permit/);
 });

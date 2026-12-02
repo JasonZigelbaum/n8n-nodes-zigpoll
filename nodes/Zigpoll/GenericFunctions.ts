@@ -100,6 +100,16 @@ export async function zigpollApiRequest(
 	if (status === 429) {
 		fail.call(this, status, 'Zigpoll rate limit reached. Try again in a minute.', data);
 	}
+	if (status === 422 && !message) {
+		/* The API answers 422 with no explanation both for a key it does not
+		   recognise and for a request missing something it needs. */
+		fail.call(
+			this,
+			status,
+			'Zigpoll rejected the request (HTTP 422). Check that the API key in the Zigpoll credential is current, and that a survey is selected.',
+			data,
+		);
+	}
 	if (status >= 400) {
 		fail.call(
 			this,
