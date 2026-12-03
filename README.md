@@ -8,9 +8,9 @@ Zigpoll is a contextual survey platform that lets you understand what customers 
 
 [Installation](#installation)  
 [Operations](#operations)  
-[Credentials](#credentials) <!-- delete if no auth needed -->  
+[Credentials](#credentials)  
 [Compatibility](#compatibility)  
-[Usage](#usage) <!-- delete if not using this section -->  
+[Usage](#usage)  
 [Resources](#resources)
 
 ## Installation
@@ -57,7 +57,58 @@ This package was developed & tested with n8n > 1.4.0.
 
 ## Usage
 
-Please check out the [Zigpoll Docs](https://docs.zigpoll.com/integrations/n8n) for more information on how to use the integration.
+### Example 1: post every completed survey to Slack
+
+1. Add a **Zigpoll Trigger** node and choose your Zigpoll credential.
+2. Pick a survey in **Survey**, and turn on **Completed Surveys Only** so the workflow runs once per respondent.
+3. Add a **Slack** node after it and build the message from the trigger's output, for example:
+
+   ```
+   New response to {{ $json.pollTitle }} from {{ $json.email }}
+   Heard about us from: {{ $json['how-did-you-hear-about-us'] }}
+   ```
+
+4. Activate the workflow. Zigpoll now sends each completed survey to n8n as it happens.
+
+Each item the trigger emits is flat: one field per question (named by the question's handle), one per metadata value (`metadata-<key>`), then the fields about the response itself.
+
+```json
+{
+  "how-did-you-hear-about-us": "Instagram",
+  "how-likely-are-you-to-recommend-us": "9",
+  "metadata-order_id": "1042",
+  "email": "customer@example.com",
+  "participantId": "65a0e1d4c2b3a4000f9d8e77",
+  "submissionsComplete": true,
+  "pollTitle": "Post-purchase survey",
+  "pollId": "64f1c0a2b7e4d9001c3a5f10",
+  "timestamp": 1796300000000,
+  "receivedAt": 1796300000450
+}
+```
+
+Run the trigger once with **Listen for test event** to see the exact field names for your own questions. On a survey set to anonymous, `email`, `phone` and `participantId` are left out.
+
+### Example 2: a weekly NPS report by email
+
+1. Add a **Schedule Trigger** node set to run every Monday.
+2. Add a **Zigpoll** node with **Resource** `NPS Score` and **Operation** `Get`.
+3. Pick the survey, set **Start Date** to `{{ $now.minus({ days: 7 }) }}` and **End Date** to `{{ $now }}`.
+4. Add an email node and use `{{ $json.npsScore }}` with the promoter, passive and detractor counts in the body.
+
+### Example 3: look up a customer from a support ticket
+
+1. Start from your helpdesk's trigger node.
+2. Add a **Zigpoll** node with **Resource** `Respondent` and **Operation** `Find`, **Search By** `Email`, and the ticket's email address as the value.
+3. The node returns the respondent with everything they answered, ready to add to the ticket as a note.
+
+### Using Zigpoll with an AI Agent
+
+The **Zigpoll** node can be attached to an **AI Agent** node as a tool, so the agent can answer questions such as "what was our NPS last month?" from your survey data. For the **Invitation** operations, set the recipients yourself rather than leaving them for the model to fill in.
+
+Dates entered without a time zone are read in the workflow's time zone.
+
+More detail is in the [Zigpoll Docs](https://docs.zigpoll.com/integrations/n8n).
 
 ## Resources
 

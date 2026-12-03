@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- **Zigpoll Trigger**: the stored webhook ID is cleared once the subscription is removed.
+- README: usage examples added, template comments removed.
+
 ## 0.2.0
 
 - New node: **Zigpoll**. Get survey answers, per-question results, NPS scores, attribution reports and response counts; find a respondent; list patterns, captured emails and surveys; publish or pause a survey; create a survey link; send email and SMS invitations. Usable as a tool by an n8n AI Agent.

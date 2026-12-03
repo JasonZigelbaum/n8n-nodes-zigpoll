@@ -111,6 +111,10 @@ export class ZigpollTrigger implements INodeType {
           json: true
         });
 
+        // The subscription is gone, so forget its ID: a stale one would be
+        // sent again the next time the workflow is deactivated.
+        delete staticData.webhookId;
+
         return true;
       },
     },
