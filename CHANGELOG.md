@@ -3,6 +3,8 @@
 ## 0.2.1
 
 - **Zigpoll Trigger**: the stored webhook ID is cleared once the subscription is removed.
+- **Zigpoll Trigger**: a rejected API key or a plan without API access is reported clearly when a workflow is activated.
+- **Zigpoll Polling Trigger**: fix for accounts returning more than 2,000 items in one check, where older items could be sent again on every check.
 - README: usage examples added, template comments removed.
 
 ## 0.2.0

@@ -7,7 +7,7 @@ import {
   NodeConnectionTypes
 } from 'n8n-workflow';
 
-import { getSurveys } from './GenericFunctions';
+import { getSurveys, zigpollApiRequest } from './GenericFunctions';
 
 export class ZigpollTrigger implements INodeType {
   description: INodeTypeDescription = {
@@ -75,18 +75,16 @@ export class ZigpollTrigger implements INodeType {
         const targetUrl = this.getNodeWebhookUrl('default');
         const pollId = this.getNodeParameter('surveyId') as string;
 
-        const response = await this.helpers.httpRequestWithAuthentication.call(this, 'zigpollApi', {
-          method: 'POST',
-          url: 'https://v1.zigpoll.com/n8n/hooks',
-          body: {
-            targetUrl,
-            pollId,
-            completedOnly: this.getNodeParameter('completedOnly', false) as boolean,
-          },
-          json: true,
+        // Through the shared request helper, so a rejected key or a plan
+        // without API access is reported in plain words on activation.
+        const response = await zigpollApiRequest.call(this, 'POST', '/n8n/hooks', {
+          targetUrl,
+          pollId,
+          completedOnly: this.getNodeParameter('completedOnly', false) as boolean,
         });
 
-        const webhookId = response.data.externalHookId;
+        // Zigpoll identifies the subscription by its URL.
+        const webhookId = (response && response.data && response.data.externalHookId) || targetUrl;
         this.getWorkflowStaticData('node').webhookId = webhookId;
 
         return true;

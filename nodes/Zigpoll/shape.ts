@@ -544,9 +544,12 @@ export function newSince(
 	keep = 2000,
 ): { fresh: IDataObject[]; seen: string[] } {
 	const ids = items.map((item) => String(item.id));
-	if (!Array.isArray(seen)) return { fresh: [], seen: ids.slice(0, keep) };
+	if (!Array.isArray(seen)) return { fresh: [], seen: ids };
 	const known = new Set(seen);
 	const fresh = items.filter((item) => !known.has(String(item.id)));
-	const merged = [...new Set([...ids, ...seen])].slice(0, keep);
+	/* Never remember fewer ids than one check returns: an item that is still
+	   being returned but had been dropped from memory would be sent again on
+	   every check. */
+	const merged = [...new Set([...ids, ...seen])].slice(0, Math.max(keep, ids.length));
 	return { fresh, seen: merged };
 }

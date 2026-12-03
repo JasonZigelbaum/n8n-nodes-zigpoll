@@ -53,7 +53,7 @@ You only need a Zigpoll API key. API access requires the Zigpoll Premium plan or
 
 ## Compatibility
 
-This package was developed & tested with n8n > 1.4.0.
+Tested with n8n 2.49 and 2.50.
 
 ## Usage
 

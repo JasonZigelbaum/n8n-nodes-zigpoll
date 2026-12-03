@@ -134,3 +134,15 @@ test('withinHours keeps recent items and those with no date', () => {
   assert.deepStrictEqual(shape.withinHours(items, 'at', 6, now).map((i) => i.id), ['new', 'undated']);
   assert.strictEqual(shape.withinHours(items, 'at', 0, now).length, 3);
 });
+
+test('polling: items still being returned are never forgotten, however many there are', () => {
+	const { newSince } = require('../dist/nodes/Zigpoll/shape.js');
+	const items = Array.from({ length: 2500 }, (_, i) => ({ id: `e${i}` }));
+	const first = newSince(items, undefined);
+	assert.equal(first.fresh.length, 0);
+	const second = newSince(items, first.seen);
+	assert.equal(second.fresh.length, 0);
+	const third = newSince([{ id: 'new' }, ...items], second.seen);
+	assert.deepEqual(third.fresh.map((i) => i.id), ['new']);
+	assert.equal(newSince([{ id: 'new' }, ...items], third.seen).fresh.length, 0);
+});
