@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- README: API access is included on every Zigpoll plan, including the free one. The Premium requirement is gone.
+
 ## 0.2.1
 
 - **Zigpoll Trigger**: the stored webhook ID is cleared once the subscription is removed.
