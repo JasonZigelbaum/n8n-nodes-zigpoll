@@ -49,7 +49,7 @@ The package has three nodes.
 
 ## Credentials
 
-You only need a Zigpoll API key. API access requires the Zigpoll Premium plan or higher. Please check out the [Zigpoll Docs](https://docs.zigpoll.com/integrations/n8n) for more information.
+You only need a Zigpoll API key. API access is included on every Zigpoll plan, including the free one. Please check out the [Zigpoll Docs](https://docs.zigpoll.com/integrations/n8n) for more information.
 
 ## Compatibility
 
